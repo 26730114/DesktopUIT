@@ -1,9 +1,13 @@
 #include <iostream>
-#include <windows.h>
+#include <cstdio>
 #include <cstdlib>
-#include <conio.h>
+#include <unistd.h>
+#include <termios.h>
+#include <fcntl.h>
 using namespace std;
 void gotoxy( int column, int line );
+int kbhit();
+char getch();
 struct Point{
     int x,y;
 };
@@ -48,10 +52,11 @@ int main()
             if (t=='d') Huong = 0;
             if (t=='x') Huong = 1;
         }
-        system("cls");
+        system("clear");
         r.Ve();
+        cout << flush;
         r.DiChuyen(Huong);
-        Sleep(300);
+        usleep(300000);
     }
 
     return 0;
@@ -59,12 +64,32 @@ int main()
 
 
 void gotoxy( int column, int line )
-  {
-  COORD coord;
-  coord.X = column;
-  coord.Y = line;
-  SetConsoleCursorPosition(
-    GetStdHandle( STD_OUTPUT_HANDLE ),
-    coord
-    );
-  }
+{
+    cout << "\033[" << line + 1 << ";" << column + 1 << "H";
+}
+
+int kbhit()
+{
+    struct termios oldt, newt;
+    int ch;
+    int oldf;
+    tcgetattr(STDIN_FILENO, &oldt);
+    newt = oldt;
+    newt.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+    oldf = fcntl(STDIN_FILENO, F_GETFL, 0);
+    fcntl(STDIN_FILENO, F_SETFL, oldf | O_NONBLOCK);
+    ch = getchar();
+    tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+    fcntl(STDIN_FILENO, F_SETFL, oldf);
+    if (ch != EOF){
+        ungetc(ch, stdin);
+        return 1;
+    }
+    return 0;
+}
+
+char getch()
+{
+    return getchar();
+}
